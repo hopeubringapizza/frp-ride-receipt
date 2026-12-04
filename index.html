@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e9ece8">
+  <title>FRP Ride Receipt</title>
+  <style>
+    @font-face { font-family: "Receipt Condensed"; src: url("./fonts/barlow-condensed-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "Receipt Condensed"; src: url("./fonts/barlow-condensed-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+    :root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; color: #18201d; background: #e8e9e7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, .upload:focus-within { outline: 3px solid #74b99d; outline-offset: 3px; }
+    .shell { max-width: 1160px; margin: auto; padding: 28px 28px 50px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 24px; border-bottom: 1px solid #cbd1cb; }
+    .brand { display: flex; align-items: center; }
+    .brand img { display: block; width: 88px; height: auto; }
+    .topbar small { color: #526059; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+    .workspace { display: grid; grid-template-columns: minmax(290px, 390px) minmax(0, 1fr); gap: clamp(28px, 7vw, 90px); align-items: start; padding-top: 38px; }
+    h1 { margin: 0 0 26px; font-size: 32px; line-height: 1.13; }
+    .field { display: block; margin: 0 0 20px; }
+    .field-label, .section-label { display: block; margin-bottom: 9px; color: #3e4b44; font-size: 12px; font-weight: 800; text-transform: uppercase; }
+    .field input { width: 100%; height: 46px; padding: 0 13px; border: 1px solid #b8c3b9; border-radius: 4px; background: #fdfefb; color: #18201d; font-size: 16px; }
+    .field input::placeholder { color: #87928a; }
+    .date-fields { display: grid; grid-template-columns: 1.4fr .8fr 1fr; gap: 8px; }
+    .date-fields select { width: 100%; height: 46px; padding: 0 10px; border: 1px solid #b8c3b9; border-radius: 4px; background: #fdfefb; color: #18201d; font-size: 15px; }
+    .date-fields select:focus-visible { outline: 3px solid #74b99d; outline-offset: 3px; }
+    .upload { display: flex; align-items: center; justify-content: center; min-height: 74px; padding: 14px; border: 1px dashed #97a99e; border-radius: 4px; background: #f6f9f5; color: #275644; font-size: 14px; font-weight: 700; cursor: pointer; text-align: center; }
+    .upload:hover { border-color: #397d5f; background: #eef7ef; }
+    .upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .photo-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; margin-top: 6px; color: #526059; font-size: 12px; }
+    .text-button { padding: 4px 0; border: 0; background: none; color: #245c45; font-size: 13px; font-weight: 700; text-decoration: underline; }
+    .text-button:hover { color: #142e22; }
+    .extras { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 0 8px; border-top: 1px solid #cbd1cb; }
+    .extras .section-label { margin: 0; }
+    .download { display: block; width: 100%; min-height: 52px; margin-top: 22px; border: 0; border-radius: 4px; background: #1c2722; color: #fff; font-size: 15px; font-weight: 800; }
+    .download:hover { background: #344b3d; }
+    a.download { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+    .result { width: min(520px, calc(100vw - 28px)); max-height: 90vh; padding: 18px; border: 1px solid #b8c3b9; border-radius: 4px; background: #fff; color: #18201d; }
+    .result::backdrop { background: #142019a8; }
+    .result-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .result-head h2 { margin: 0; font-size: 18px; }
+    .result img { display: block; width: min(100%, 260px); height: auto; margin: 14px auto 0; }
+    .result .download { margin-top: 14px; }
+    .result-note { margin: 10px 0 0; color: #526059; font-size: 12px; line-height: 1.45; }
+    .privacy { margin: 11px 0 0; color: #68746c; font-size: 12px; line-height: 1.45; }
+    .error { min-height: 22px; margin: 8px 0 0; color: #b13724; font-size: 13px; }
+    .preview-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; max-width: 440px; margin: 0 auto 12px; }
+    .preview-header strong { font-size: 13px; text-transform: uppercase; }
+    .preview-header span { color: #68746c; font-size: 12px; }
+    canvas { display: block; width: 100%; max-width: 440px; height: auto; margin: auto; background: #e8e9e7; }
+    @media (max-width: 760px) {
+      .shell { padding: 20px 18px 36px; }
+      .workspace { grid-template-columns: 1fr; gap: 30px; padding-top: 27px; }
+      h1 { font-size: 27px; margin-bottom: 22px; }
+      .preview { border-top: 1px solid #cbd1cb; padding-top: 25px; }
+      canvas, .preview-header { max-width: min(440px, 100%); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar"><div class="brand"><img src="./frp-logo.png" alt="FRP"></div><small>Ride Receipt Studio</small></header>
+    <main class="workspace">
+      <section aria-labelledby="form-title">
+        <h1 id="form-title">Make your ride receipt.</h1>
+        <label class="field"><span class="field-label">Rider name</span><input id="rider" maxlength="24" autocomplete="nickname" value="Rider 01" placeholder="Your name"></label>
+        <label class="field"><span class="field-label">Your bike</span><input id="model" maxlength="36" value="FRP Mini Bike" placeholder="Model name"></label>
+        <div class="field" role="group" aria-labelledby="since-label"><span class="field-label" id="since-label">Riding this bike since</span><div class="date-fields"><select id="month" aria-label="Month"></select><select id="day" aria-label="Day"></select><select id="year" aria-label="Year"></select></div><input id="since" type="hidden" value="2024-06-15"></div>
+        <span class="field-label">Ride photo <span style="font-weight:400;text-transform:none">(optional)</span></span>
+        <label class="upload" for="photo"><span id="upload-label">Choose a photo</span><input id="photo" type="file" accept="image/*"></label>
+        <div class="photo-actions"><span id="photo-name">No photo selected</span><button class="text-button" id="remove-photo" type="button" hidden>Remove photo</button></div>
+        <div class="extras"><span class="section-label">Bonus details</span><button class="text-button" id="shuffle" type="button">Shuffle</button></div>
+        <button class="download" id="download" type="button">Download receipt PNG</button>
+        <p class="privacy">Your photo stays in your browser. Nothing is uploaded.</p>
+        <p id="error" class="error" role="alert"></p>
+      </section>
+      <section class="preview" aria-label="Receipt preview">
+        <div class="preview-header"><strong>Live preview</strong><span>Instagram 4:5</span></div>
+        <canvas id="receipt" width="1080" height="1350" role="img" aria-label="Generated FRP ride receipt preview"></canvas>
+      </section>
+    </main>
+  </div>
+  <dialog id="result" class="result" aria-labelledby="result-title">
+    <div class="result-head"><h2 id="result-title">Your receipt is ready</h2><button class="text-button" id="close-result" type="button">Close</button></div>
+    <img id="result-image" alt="Your generated ride receipt">
+    <a id="save-link" class="download" download="frp-ride-receipt.png">Save PNG</a>
+    <p class="result-note">If the browser blocks downloading, right-click the image and choose “Save image as.”</p>
+  </dialog>
+  <script src="./qrcode.min.js"></script>
+  <script>
+    (() => {
+      const canvas = document.getElementById('receipt');
+      const outputCtx = canvas.getContext('2d');
+      const receiptCanvas = document.createElement('canvas');
+      receiptCanvas.width = 900;
+      receiptCanvas.height = 1600;
+      const ctx = receiptCanvas.getContext('2d');
+      const fields = ['rider', 'model'].map(id => document.getElementById(id));
+      const [rider, model] = fields;
+      const since = document.getElementById('since');
+      const monthSelect = document.getElementById('month');
+      const daySelect = document.getElementById('day');
+      const yearSelect = document.getElementById('year');
+      const photoInput = document.getElementById('photo');
+      const error = document.getElementById('error');
+      const result = document.getElementById('result');
+      const resultImage = document.getElementById('result-image');
+      const saveLink = document.getElementById('save-link');
+      const inviteQr = qrcode(0, 'M');
+      inviteQr.addData('https://discord.gg/kvHWyefhv6');
+      inviteQr.make();
+      const bonusPool = [
+        ['HAPPINESS METER', 'OFF THE CHARTS'],
+        ['WEEKEND PLAN', 'ONE MORE RIDE'],
+        ['WALLET STATUS', 'TO BE CONTINUED'],
+        ['ROAD TRIP ENERGY', 'FULL TANK'],
+        ['SMILE COUNT', 'TOO MANY'],
+        ['NEXT DESTINATION', 'ANYWHERE']
+      ];
+      let bonus = bonusPool.slice(0, 2);
+      let photo = null;
+      let photoUrl = null;
+      const logo = new Image();
+      logo.onload = () => render();
+      logo.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAcMAAACNCAYAAADLoxF2AAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyZpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDkuMS1jMDAyIDc5LmE2YTYzOTY4YSwgMjAyNC8wMy8wNi0xMTo1MjowNSAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDI1LjkgKFdpbmRvd3MpIiB4bXBNTTpJbnN0YW5jZUlEPSJ4bXAuaWlkOjNDNDMxNzEzNjM3RTExRUY4RUU1QkIwMzQ4MDdCNzI0IiB4bXBNTTpEb2N1bWVudElEPSJ4bXAuZGlkOjNDNDMxNzE0NjM3RTExRUY4RUU1QkIwMzQ4MDdCNzI0Ij4gPHhtcE1NOkRlcml2ZWRGcm9tIHN0UmVmOmluc3RhbmNlSUQ9InhtcC5paWQ6M0M0MzE3MTE2MzdFMTFFRjhFRTVCQjAzNDgwN0I3MjQiIHN0UmVmOmRvY3VtZW50SUQ9InhtcC5kaWQ6M0M0MzE3MTI2MzdFMTFFRjhFRTVCQjAzNDgwN0I3MjQiLz4gPC9yZGY6RGVzY3JpcHRpb24+IDwvcmRmOlJERj4gPC94OnhtcG1ldGE+IDw/eHBhY2tldCBlbmQ9InIiPz6rwBfQAAAH7UlEQVR42uzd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';
+      const today = new Date();
+      const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      const [initialYear, initialMonth, initialDay] = since.value.split('-').map(Number);
+      function options(select, values, selected) {
+        select.replaceChildren(...values.map(([value, label]) => new Option(label, String(value))));
+        select.value = String(selected);
+      }
+      options(yearSelect, Array.from({ length: today.getFullYear() - 1949 }, (_, i) => [today.getFullYear() - i, String(today.getFullYear() - i)]), initialYear);
+      function updateDate() {
+        const year = Number(yearSelect.value);
+        const wantedMonth = Number(monthSelect.value) || initialMonth;
+        const maxMonth = year === today.getFullYear() ? today.getMonth() + 1 : 12;
+        const month = Math.min(wantedMonth, maxMonth);
+        options(monthSelect, monthNames.slice(0, maxMonth).map((name, i) => [i + 1, name]), month);
+        const wantedDay = Number(daySelect.value) || initialDay;
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const maxDay = year === today.getFullYear() && month === today.getMonth() + 1 ? today.getDate() : daysInMonth;
+        const day = Math.min(wantedDay, maxDay);
+        options(daySelect, Array.from({ length: maxDay }, (_, i) => [i + 1, String(i + 1)]), day);
+        since.value = [year, String(month).padStart(2, '0'), String(day).padStart(2, '0')].join('-');
+        render();
+      }
+      monthSelect.value = String(initialMonth);
+      daySelect.value = String(initialDay);
+      [monthSelect, daySelect, yearSelect].forEach(select => select.addEventListener('change', () => { error.textContent = ''; updateDate(); }));
+
+      const printFont = '"Receipt Condensed", "Arial Narrow", sans-serif';
+      function font(size, weight = 400, family = printFont) { ctx.font = `${weight} ${size}px ${family}`; }
+      function line(x1, y1, x2, y2, color = '#242424', width = 2) {
+        ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+      function dashed(y) {
+        ctx.save(); ctx.setLineDash([9, 6]); line(194, y, 706, y, '#343434', 2); ctx.restore();
+      }
+      function fitted(text, x, y, maxWidth, size, minSize = 24, weight = 700, family = printFont) {
+        let current = size;
+        font(current, weight, family);
+        while (ctx.measureText(text).width > maxWidth && current > minSize) { current -= 1; font(current, weight, family); }
+        ctx.fillText(text, x, y, maxWidth);
+      }
+      function printRow(title, value, y) {
+        ctx.fillStyle = '#222'; ctx.textAlign = 'left'; font(32);
+        ctx.fillText(title, 194, y);
+        const titleWidth = ctx.measureText(title).width;
+        ctx.textAlign = 'right'; fitted(String(value).toUpperCase(), 706, y, 294, 32, 23);
+        const valueWidth = Math.min(ctx.measureText(String(value).toUpperCase()).width, 294);
+        ctx.textAlign = 'left'; ctx.fillStyle = '#444';
+        for (let x = 194 + titleWidth + 12; x < 706 - valueWidth - 13; x += 11) ctx.fillRect(x, y - 7, 3, 3);
+      }
+      const paperTextures = new Map();
+      function paperTexture(height) {
+        if (paperTextures.has(height)) return paperTextures.get(height);
+        const texture = document.createElement('canvas');
+        texture.width = 580; texture.height = height;
+        const tctx = texture.getContext('2d');
+        const image = tctx.createImageData(580, height);
+        let seed = 182491;
+        const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+        const grids = [[9, Math.ceil(height / 150), 4.5], [24, Math.ceil(height / 46), 2.4], [70, Math.ceil(height / 12), .9]].map(([w, h, strength]) => ({
+          w, h, strength, values: Float32Array.from({ length: w * h }, () => random() * 2 - 1)
+        }));
+        function sample(grid, x, y) {
+          const gx = x / 580 * (grid.w - 1), gy = y / height * (grid.h - 1);
+          const ix = Math.floor(gx), iy = Math.floor(gy);
+          const fx = (gx - ix) ** 2 * (3 - 2 * (gx - ix));
+          const fy = (gy - iy) ** 2 * (3 - 2 * (gy - iy));
+          const a = grid.values[iy * grid.w + ix], b = grid.values[iy * grid.w + Math.min(ix + 1, grid.w - 1)];
+          const c = grid.values[Math.min(iy + 1, grid.h - 1) * grid.w + ix];
+          const d = grid.values[Math.min(iy + 1, grid.h - 1) * grid.w + Math.min(ix + 1, grid.w - 1)];
+          return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+        }
+        for (let y = 0; y < height; y++) for (let x = 0; x < 580; x++) {
+          const edge = Math.pow(Math.abs(x - 290) / 290, 5) * 4;
+          let tone = 247 - edge + (random() - .5) * 3;
+          for (const grid of grids) tone += sample(grid, x, y) * grid.strength;
+          const index = (y * 580 + x) * 4;
+          image.data[index] = tone;
+          image.data[index + 1] = tone;
+          image.data[index + 2] = tone - 1;
+          image.data[index + 3] = 255;
+        }
+        tctx.putImageData(image, 0, 0);
+        paperTextures.set(height, texture);
+        return texture;
+      }
+      function paper(top, bottom) {
+        const left = 160, right = 740;
+        ctx.beginPath(); ctx.moveTo(left, top + 5);
+        for (let x = left; x <= right; x += 12) ctx.lineTo(x, top + ((x - left) / 12 % 2 ? 1 : 6));
+        ctx.bezierCurveTo(right + 4, top + 220, right - 4, top + 500, right + 1, top + 720);
+        ctx.bezierCurveTo(right + 4, bottom - 350, right - 2, bottom - 110, right, bottom - 7);
+        for (let x = right; x >= left; x -= 12) ctx.lineTo(x, bottom - ((right - x) / 12 % 2 ? 1 : 7));
+        ctx.bezierCurveTo(left - 5, bottom - 220, left + 5, top + 350, left, top + 5);
+        ctx.closePath();
+        ctx.save(); ctx.shadowColor = 'rgba(35, 36, 33, .28)'; ctx.shadowBlur = 31; ctx.shadowOffsetX = 13; ctx.shadowOffsetY = 18;
+        ctx.fillStyle = '#f9f9f6'; ctx.fill(); ctx.restore();
+        ctx.save(); ctx.clip();
+        ctx.drawImage(paperTexture(bottom - top), left, top);
+        const verticalFold = ctx.createLinearGradient(320, 0, 390, 0);
+        verticalFold.addColorStop(0, 'rgba(40,42,40,0)'); verticalFold.addColorStop(.38, 'rgba(40,42,40,.045)');
+        verticalFold.addColorStop(.53, 'rgba(255,255,255,.32)'); verticalFold.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = verticalFold; ctx.fillRect(320, top + 50, 70, bottom - top - 100);
+        const crossFold = ctx.createLinearGradient(0, top + 416, 0, top + 461);
+        crossFold.addColorStop(0, 'rgba(255,255,255,0)'); crossFold.addColorStop(.39, 'rgba(57,58,55,.045)');
+        crossFold.addColorStop(.55, 'rgba(255,255,255,.28)'); crossFold.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = crossFold; ctx.fillRect(left, top + 416, right - left, 45);
+        ctx.strokeStyle = 'rgba(56,59,56,.11)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(right - 90, top + 4); ctx.bezierCurveTo(right - 42, top + 39, right - 14, top + 20, right + 3, top + 88); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.75)';
+        ctx.beginPath(); ctx.moveTo(right - 96, top + 7); ctx.bezierCurveTo(right - 48, top + 45, right - 19, top + 25, right + 1, top + 91); ctx.stroke();
+        ctx.strokeStyle = 'rgba(47,49,46,.09)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(left + 1, bottom - 177); ctx.bezierCurveTo(left + 31, bottom - 136, left + 8, bottom - 67, left + 61, bottom + 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(left + 9, bottom - 174); ctx.bezierCurveTo(left + 39, bottom - 134, left + 15, bottom - 63, left + 67, bottom + 1); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(90,92,88,.12)'; ctx.beginPath(); ctx.moveTo(right - 41, top + 4); ctx.lineTo(right, top + 4); ctx.lineTo(right, top + 42); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(80,81,78,.13)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(right - 41, top + 4); ctx.lineTo(right - 19, top + 24); ctx.lineTo(right, top + 42); ctx.stroke();
+        const curl = ctx.createLinearGradient(left, bottom - 72, left + 80, bottom);
+        curl.addColorStop(0, 'rgba(110,112,108,.16)'); curl.addColorStop(.55, 'rgba(255,255,255,.8)'); curl.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = curl; ctx.beginPath(); ctx.moveTo(left + 1, bottom - 75); ctx.quadraticCurveTo(left + 37, bottom - 25, left + 82, bottom - 4); ctx.lineTo(left + 1, bottom - 4); ctx.closePath(); ctx.fill();
+      }
+      function dateParts() {
+        if (!since.value) return null;
+        const [year, month, day] = since.value.split('-').map(Number);
+        if (!year || !month || !day) return null;
+        const selected = Date.UTC(year, month - 1, day);
+        const now = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+        if (selected > now) return null;
+        return { days: Math.floor((now - selected) / 86400000), display: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(selected)) };
+      }
+      function photoGeometry(top) {
+        if (!photo) return null;
+        const scale = Math.min(500 / photo.width, 290 / photo.height);
+        const width = photo.width * scale, height = photo.height * scale;
+        return { x: 450 - width / 2, y: top + 570 + (290 - height) / 2, width, height };
+      }
+      function drawPhoto(bounds) {
+        ctx.drawImage(photo, bounds.x, bounds.y, bounds.width, bounds.height);
+      }
+      function drawQr(y, centerX = 450) {
+        const quiet = 4, moduleSize = 5, count = inviteQr.getModuleCount();
+        const size = (count + quiet * 2) * moduleSize;
+        const x = Math.round(centerX - size / 2), top = Math.round(y);
+        ctx.fillStyle = '#1c1c1c';
+        for (let row = 0; row < count; row++) for (let col = 0; col < count; col++) {
+          if (inviteQr.isDark(row, col)) ctx.fillRect(x + (col + quiet) * moduleSize, top + (row + quiet) * moduleSize, moduleSize, moduleSize);
+        }
+        ctx.textAlign = 'center'; ctx.fillStyle = '#202020'; font(23);
+        ctx.fillText('SCAN TO JOIN FRP DISCORD', centerX, top - 16);
+        ctx.textAlign = 'left';
+      }
+      function doodle(top, compact) {
+        ctx.save(); ctx.strokeStyle = '#3852a3'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+        if (compact) {
+          ctx.beginPath(); ctx.ellipse(273, top + 401, 102, 25, -.08, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(392, top + 414); ctx.quadraticCurveTo(420, top + 437, 455, top + 444); ctx.lineTo(441, top + 437); ctx.moveTo(455, top + 444); ctx.lineTo(453, top + 430); ctx.stroke();
+          ctx.fillStyle = '#3852a3'; font(26, 400, '"Segoe Print", cursive'); ctx.fillText('omg!', 475, top + 444);
+          ctx.restore();
+          return;
+        }
+        ctx.beginPath(); ctx.ellipse(273, top + 586, 102, 29, -.08, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(393, top + 605); ctx.quadraticCurveTo(430, top + 635, 470, top + 664); ctx.lineTo(455, top + 657); ctx.moveTo(470, top + 664); ctx.lineTo(465, top + 647); ctx.stroke();
+        ctx.fillStyle = '#3852a3'; font(31, 400, '"Segoe Print", cursive'); ctx.fillText('omg!', 492, top + 675);
+        ctx.beginPath(); ctx.moveTo(492, top + 681); ctx.quadraticCurveTo(524, top + 689, 558, top + 679); ctx.stroke();
+        ctx.restore();
+      }
+      let backgroundCanvas = null;
+      function drawBackground() {
+        if (!backgroundCanvas) {
+          backgroundCanvas = document.createElement('canvas');
+          backgroundCanvas.width = canvas.width;
+          backgroundCanvas.height = canvas.height;
+          const backgroundCtx = backgroundCanvas.getContext('2d');
+          backgroundCtx.fillStyle = '#dedfdd';
+          backgroundCtx.fillRect(0, 0, canvas.width, canvas.height);
+          let seed = 817263;
+          const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+          for (let i = 0; i < 9000; i++) {
+            backgroundCtx.fillStyle = i % 4 ? 'rgba(73,77,72,.035)' : 'rgba(255,255,255,.16)';
+            backgroundCtx.fillRect(Math.floor(random() * canvas.width), Math.floor(random() * canvas.height), 1, 1);
+          }
+        }
+        outputCtx.drawImage(backgroundCanvas, 0, 0);
+      }
+      function render() {
+        const name = rider.value.trim() || 'YOUR NAME';
+        const bike = model.value.trim() || 'YOUR MINI BIKE';
+        const date = dateParts();
+        const top = 210;
+        const bottom = 1395;
+        const photoBounds = photoGeometry(top);
+        const compact = Boolean(photoBounds);
+        const qrY = top + (compact ? 900 : 868);
+        const sloganY = top + (compact ? 1138 : 1103);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, receiptCanvas.width, receiptCanvas.height);
+        paper(top, bottom);
+        ctx.fillStyle = '#202020'; ctx.textAlign = 'center';
+        if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, compact ? 350 : 340, top + (compact ? 40 : 75), compact ? 200 : 220, compact ? 63 : 69);
+        else fitted('FRP', 450, top + (compact ? 95 : 137), 220, compact ? 64 : 74, compact ? 64 : 74);
+        font(25); ctx.fillText('RIDER RECEIPT', 450, top + (compact ? 122 : 181));
+        const handle = '@' + name.replace(/\s+/g, '_');
+        fitted(handle, 450, top + (compact ? 178 : 265), 485, compact ? 50 : 56, 36);
+        font(compact ? 26 : 29); ctx.fillText('RIDING SINCE ' + (date ? since.value.slice(0, 4) : '----'), 450, top + (compact ? 213 : 307));
+        ctx.textAlign = 'left'; dashed(top + (compact ? 232 : 340));
+        printRow('MY RIDE', bike, top + (compact ? 275 : 401));
+        printRow('START DATE', date ? date.display : '—', top + (compact ? 315 : 454));
+        printRow('DAYS TOGETHER', date ? date.days.toLocaleString('en-US') : '—', top + (compact ? 355 : 507));
+        dashed(top + (compact ? 370 : 542));
+        printRow('TOTAL YEARS', date ? (date.days / 365.2425).toFixed(1) : '—', top + (compact ? 415 : 601));
+        doodle(top, compact);
+        dashed(top + (compact ? 460 : 703));
+        bonus.forEach((item, i) => printRow(item[0], item[1], top + (compact ? 500 + i * 40 : 763 + i * 52)));
+        if (photoBounds) drawPhoto(photoBounds);
+        drawQr(qrY);
+        ctx.fillStyle = '#202020'; ctx.textAlign = 'center'; font(39, 700);
+        ctx.fillText('KEEP GO!NG FURTHER', 450, sloganY);
+        ctx.textAlign = 'left';
+        drawBackground();
+        const scale = .96;
+        const x = (canvas.width - receiptCanvas.width * scale) / 2;
+        const y = (canvas.height - (bottom - top) * scale) / 2 - top * scale;
+        outputCtx.drawImage(receiptCanvas, x, y, receiptCanvas.width * scale, receiptCanvas.height * scale);
+      }
+      fields.forEach(field => field.addEventListener('input', () => { error.textContent = ''; render(); }));
+      photoInput.addEventListener('change', () => {
+        const file = photoInput.files && photoInput.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/') || file.size > 12 * 1024 * 1024) { error.textContent = 'Choose an image under 12 MB.'; photoInput.value = ''; return; }
+        const nextUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = nextUrl; photo = img; document.getElementById('photo-name').textContent = file.name; document.getElementById('upload-label').textContent = 'Change photo'; document.getElementById('remove-photo').hidden = false; error.textContent = ''; render(); };
+        img.onerror = () => { URL.revokeObjectURL(nextUrl); error.textContent = 'This image could not be opened.'; photoInput.value = ''; };
+        img.src = nextUrl;
+      });
+      document.getElementById('remove-photo').addEventListener('click', () => { if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = null; photo = null; photoInput.value = ''; document.getElementById('photo-name').textContent = 'No photo selected'; document.getElementById('upload-label').textContent = 'Choose a photo'; document.getElementById('remove-photo').hidden = true; render(); });
+      document.getElementById('shuffle').addEventListener('click', () => { const choices = [...bonusPool].sort(() => Math.random() - 0.5); bonus = choices.slice(0, 2); render(); });
+      document.getElementById('download').addEventListener('click', () => {
+        if (!rider.value.trim() || !model.value.trim() || !dateParts()) { error.textContent = 'Add a rider name, bike model, and valid start date.'; return; }
+        try {
+          render();
+          const png = canvas.toDataURL('image/png');
+          const filename = `frp-ride-receipt-${todayKey}.png`;
+          resultImage.src = png;
+          saveLink.href = png;
+          saveLink.download = filename;
+          const anchor = document.createElement('a');
+          anchor.href = png; anchor.download = filename;
+          document.body.appendChild(anchor); anchor.click(); anchor.remove();
+          if (typeof result.showModal === 'function' && !result.open) result.showModal();
+          error.textContent = '';
+        } catch (failure) { error.textContent = 'Could not create the PNG (' + (failure.name || 'error') + ').'; console.error(failure); }
+      });
+      document.getElementById('close-result').addEventListener('click', () => result.close());
+      updateDate();
+      document.fonts.ready.then(render);
+    })();
+  </script>
+</body>
+</html>
