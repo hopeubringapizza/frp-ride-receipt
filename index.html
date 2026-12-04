@@ -98,7 +98,12 @@
       const receiptCanvas = document.createElement('canvas');
       receiptCanvas.width = 900;
       receiptCanvas.height = 1600;
-      const ctx = receiptCanvas.getContext('2d');
+      const receiptCtx = receiptCanvas.getContext('2d');
+      const inkCanvas = document.createElement('canvas');
+      inkCanvas.width = receiptCanvas.width;
+      inkCanvas.height = receiptCanvas.height;
+      const inkCtx = inkCanvas.getContext('2d');
+      let ctx = receiptCtx;
       const fields = ['rider', 'model'].map(id => document.getElementById(id));
       const [rider, model] = fields;
       const since = document.getElementById('since');
@@ -123,6 +128,7 @@
       ];
       let bonus = bonusPool.slice(0, 2);
       let photo = null;
+      let photoPrint = null;
       let photoUrl = null;
       const logo = new Image();
       logo.onload = () => render();
@@ -200,13 +206,13 @@
           return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
         }
         for (let y = 0; y < height; y++) for (let x = 0; x < 580; x++) {
-          const edge = Math.pow(Math.abs(x - 290) / 290, 5) * 4;
-          let tone = 247 - edge + (random() - .5) * 3;
+          const edge = Math.pow(Math.abs(x - 290) / 290, 5) * 5;
+          let tone = 242 - edge + (random() - .5) * 5;
           for (const grid of grids) tone += sample(grid, x, y) * grid.strength;
           const index = (y * 580 + x) * 4;
-          image.data[index] = tone;
+          image.data[index] = tone + 1;
           image.data[index + 1] = tone;
-          image.data[index + 2] = tone - 1;
+          image.data[index + 2] = tone - 2;
           image.data[index + 3] = 255;
         }
         tctx.putImageData(image, 0, 0);
@@ -215,39 +221,47 @@
       }
       function paper(top, bottom) {
         const left = 160, right = 740;
-        ctx.beginPath(); ctx.moveTo(left, top + 5);
-        for (let x = left; x <= right; x += 12) ctx.lineTo(x, top + ((x - left) / 12 % 2 ? 1 : 6));
+        ctx.beginPath(); ctx.moveTo(left, top + 4);
+        for (let x = left + 8; x < right; x += 8) ctx.lineTo(x, top + 4 + Math.sin(x * .29) * 1.6 + Math.sin(x * .73) * 1.1);
+        ctx.lineTo(right, top + 4);
         ctx.bezierCurveTo(right + 4, top + 220, right - 4, top + 500, right + 1, top + 720);
         ctx.bezierCurveTo(right + 4, bottom - 350, right - 2, bottom - 110, right, bottom - 7);
-        for (let x = right; x >= left; x -= 12) ctx.lineTo(x, bottom - ((right - x) / 12 % 2 ? 1 : 7));
-        ctx.bezierCurveTo(left - 5, bottom - 220, left + 5, top + 350, left, top + 5);
+        for (let x = right - 8; x > left; x -= 8) ctx.lineTo(x, bottom - 5 + Math.sin(x * .35) * 1.8 + Math.sin(x * .79) * 1.2);
+        ctx.lineTo(left, bottom - 5);
+        ctx.bezierCurveTo(left - 5, bottom - 220, left + 5, top + 350, left, top + 4);
         ctx.closePath();
-        ctx.save(); ctx.shadowColor = 'rgba(35, 36, 33, .28)'; ctx.shadowBlur = 31; ctx.shadowOffsetX = 13; ctx.shadowOffsetY = 18;
-        ctx.fillStyle = '#f9f9f6'; ctx.fill(); ctx.restore();
+        ctx.save(); ctx.shadowColor = 'rgba(28, 34, 31, .19)'; ctx.shadowBlur = 56; ctx.shadowOffsetX = 21; ctx.shadowOffsetY = 31;
+        ctx.fillStyle = '#f3f2ee'; ctx.fill(); ctx.restore();
+        ctx.save(); ctx.shadowColor = 'rgba(25, 30, 27, .25)'; ctx.shadowBlur = 12; ctx.shadowOffsetX = 5; ctx.shadowOffsetY = 8;
+        ctx.fillStyle = '#f3f2ee'; ctx.fill(); ctx.restore();
         ctx.save(); ctx.clip();
         ctx.drawImage(paperTexture(bottom - top), left, top);
-        const verticalFold = ctx.createLinearGradient(320, 0, 390, 0);
-        verticalFold.addColorStop(0, 'rgba(40,42,40,0)'); verticalFold.addColorStop(.38, 'rgba(40,42,40,.045)');
-        verticalFold.addColorStop(.53, 'rgba(255,255,255,.32)'); verticalFold.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = verticalFold; ctx.fillRect(320, top + 50, 70, bottom - top - 100);
-        const crossFold = ctx.createLinearGradient(0, top + 416, 0, top + 461);
-        crossFold.addColorStop(0, 'rgba(255,255,255,0)'); crossFold.addColorStop(.39, 'rgba(57,58,55,.045)');
-        crossFold.addColorStop(.55, 'rgba(255,255,255,.28)'); crossFold.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = crossFold; ctx.fillRect(left, top + 416, right - left, 45);
-        ctx.strokeStyle = 'rgba(56,59,56,.11)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(right - 90, top + 4); ctx.bezierCurveTo(right - 42, top + 39, right - 14, top + 20, right + 3, top + 88); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,.75)';
-        ctx.beginPath(); ctx.moveTo(right - 96, top + 7); ctx.bezierCurveTo(right - 48, top + 45, right - 19, top + 25, right + 1, top + 91); ctx.stroke();
-        ctx.strokeStyle = 'rgba(47,49,46,.09)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(left + 1, bottom - 177); ctx.bezierCurveTo(left + 31, bottom - 136, left + 8, bottom - 67, left + 61, bottom + 2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(left + 9, bottom - 174); ctx.bezierCurveTo(left + 39, bottom - 134, left + 15, bottom - 63, left + 67, bottom + 1); ctx.stroke();
+        const leftEdge = ctx.createLinearGradient(left, 0, left + 28, 0);
+        leftEdge.addColorStop(0, 'rgba(66,69,64,.13)'); leftEdge.addColorStop(.36, 'rgba(95,97,90,.045)'); leftEdge.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = leftEdge; ctx.fillRect(left, top, 28, bottom - top);
+        const rightEdge = ctx.createLinearGradient(right - 33, 0, right, 0);
+        rightEdge.addColorStop(0, 'rgba(255,255,255,0)'); rightEdge.addColorStop(.65, 'rgba(255,255,255,.20)'); rightEdge.addColorStop(1, 'rgba(70,73,68,.12)');
+        ctx.fillStyle = rightEdge; ctx.fillRect(right - 33, top, 33, bottom - top);
+        const verticalFold = ctx.createLinearGradient(321, 0, 381, 0);
+        verticalFold.addColorStop(0, 'rgba(45,47,43,0)'); verticalFold.addColorStop(.40, 'rgba(45,47,43,.038)');
+        verticalFold.addColorStop(.56, 'rgba(255,255,255,.17)'); verticalFold.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = verticalFold; ctx.fillRect(321, top + 75, 60, bottom - top - 140);
+        const crossFold = ctx.createLinearGradient(0, top + 419, 0, top + 456);
+        crossFold.addColorStop(0, 'rgba(255,255,255,0)'); crossFold.addColorStop(.43, 'rgba(57,58,55,.035)');
+        crossFold.addColorStop(.59, 'rgba(255,255,255,.12)'); crossFold.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = crossFold; ctx.fillRect(left, top + 419, right - left, 37);
+        const topLight = ctx.createLinearGradient(0, top, 0, top + 42);
+        topLight.addColorStop(0, 'rgba(255,255,255,.45)'); topLight.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = topLight; ctx.fillRect(left, top, right - left, 42);
+        ctx.strokeStyle = 'rgba(74,77,72,.08)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(right - 74, top + 3); ctx.bezierCurveTo(right - 38, top + 32, right - 11, top + 22, right + 1, top + 76); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.58)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(right - 79, top + 4); ctx.bezierCurveTo(right - 43, top + 35, right - 15, top + 26, right + 1, top + 78); ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = 'rgba(90,92,88,.12)'; ctx.beginPath(); ctx.moveTo(right - 41, top + 4); ctx.lineTo(right, top + 4); ctx.lineTo(right, top + 42); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = 'rgba(80,81,78,.13)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(right - 41, top + 4); ctx.lineTo(right - 19, top + 24); ctx.lineTo(right, top + 42); ctx.stroke();
-        const curl = ctx.createLinearGradient(left, bottom - 72, left + 80, bottom);
-        curl.addColorStop(0, 'rgba(110,112,108,.16)'); curl.addColorStop(.55, 'rgba(255,255,255,.8)'); curl.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = curl; ctx.beginPath(); ctx.moveTo(left + 1, bottom - 75); ctx.quadraticCurveTo(left + 37, bottom - 25, left + 82, bottom - 4); ctx.lineTo(left + 1, bottom - 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(74,77,71,.06)'; ctx.beginPath(); ctx.moveTo(right - 41, top + 4); ctx.quadraticCurveTo(right - 12, top + 9, right, top + 47); ctx.lineTo(right, top + 4); ctx.closePath(); ctx.fill();
+        const curl = ctx.createLinearGradient(left, bottom - 75, left + 65, bottom);
+        curl.addColorStop(0, 'rgba(75,79,72,.09)'); curl.addColorStop(.58, 'rgba(255,255,255,.30)'); curl.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = curl; ctx.beginPath(); ctx.moveTo(left + 1, bottom - 75); ctx.quadraticCurveTo(left + 21, bottom - 31, left + 65, bottom - 5); ctx.lineTo(left + 1, bottom - 5); ctx.closePath(); ctx.fill();
       }
       function dateParts() {
         if (!since.value) return null;
@@ -264,8 +278,32 @@
         const width = photo.width * scale, height = photo.height * scale;
         return { x: 450 - width / 2, y: top + 570 + (290 - height) / 2, width, height };
       }
+      function thermalizePhoto(image) {
+        const scale = Math.min(500 / image.width, 290 / image.height);
+        const print = document.createElement('canvas');
+        print.width = Math.max(1, Math.round(image.width * scale));
+        print.height = Math.max(1, Math.round(image.height * scale));
+        const printCtx = print.getContext('2d', { willReadFrequently: true });
+        printCtx.fillStyle = '#f2f1ed';
+        printCtx.fillRect(0, 0, print.width, print.height);
+        printCtx.drawImage(image, 0, 0, print.width, print.height);
+        const pixels = printCtx.getImageData(0, 0, print.width, print.height);
+        const matrix = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+        for (let y = 0; y < print.height; y++) for (let x = 0; x < print.width; x++) {
+          const i = (y * print.width + x) * 4;
+          const luminance = pixels.data[i] * .2126 + pixels.data[i + 1] * .7152 + pixels.data[i + 2] * .0722;
+          const darkness = 255 - Math.max(0, Math.min(255, (luminance - 128) * 1.12 + 128));
+          const printed = darkness > (matrix[(y % 4) * 4 + x % 4] + .5) * 16;
+          pixels.data[i] = 38;
+          pixels.data[i + 1] = 39;
+          pixels.data[i + 2] = 36;
+          pixels.data[i + 3] = printed ? 205 : 0;
+        }
+        printCtx.putImageData(pixels, 0, 0);
+        return print;
+      }
       function drawPhoto(bounds) {
-        ctx.drawImage(photo, bounds.x, bounds.y, bounds.width, bounds.height);
+        ctx.drawImage(photoPrint, bounds.x, bounds.y, bounds.width, bounds.height);
       }
       function drawQr(y, centerX = 450) {
         const quiet = 4, moduleSize = 5, count = inviteQr.getModuleCount();
@@ -301,16 +339,57 @@
           backgroundCanvas.width = canvas.width;
           backgroundCanvas.height = canvas.height;
           const backgroundCtx = backgroundCanvas.getContext('2d');
-          backgroundCtx.fillStyle = '#dedfdd';
-          backgroundCtx.fillRect(0, 0, canvas.width, canvas.height);
+          const image = backgroundCtx.createImageData(canvas.width, canvas.height);
           let seed = 817263;
           const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-          for (let i = 0; i < 9000; i++) {
-            backgroundCtx.fillStyle = i % 4 ? 'rgba(73,77,72,.035)' : 'rgba(255,255,255,.16)';
-            backgroundCtx.fillRect(Math.floor(random() * canvas.width), Math.floor(random() * canvas.height), 1, 1);
+          const width = canvas.width, height = canvas.height;
+          const coarseWidth = 18, coarseHeight = 22;
+          const coarse = Float32Array.from({ length: coarseWidth * coarseHeight }, () => random() * 2 - 1);
+          function mottle(x, y) {
+            const gx = x / width * (coarseWidth - 1), gy = y / height * (coarseHeight - 1);
+            const ix = Math.floor(gx), iy = Math.floor(gy);
+            const fx = (gx - ix) ** 2 * (3 - 2 * (gx - ix));
+            const fy = (gy - iy) ** 2 * (3 - 2 * (gy - iy));
+            const a = coarse[iy * coarseWidth + ix], b = coarse[iy * coarseWidth + Math.min(ix + 1, coarseWidth - 1)];
+            const c = coarse[Math.min(iy + 1, coarseHeight - 1) * coarseWidth + ix];
+            const d = coarse[Math.min(iy + 1, coarseHeight - 1) * coarseWidth + Math.min(ix + 1, coarseWidth - 1)];
+            return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+          }
+          for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+            const light = 8 * (1 - x / width) + 5 * (1 - y / height);
+            const grain = (random() - .5) * 8 + mottle(x, y) * 2.5;
+            const tone = 199 + light + grain;
+            const i = (y * width + x) * 4;
+            image.data[i] = tone + 1;
+            image.data[i + 1] = tone + 3;
+            image.data[i + 2] = tone;
+            image.data[i + 3] = 255;
+          }
+          backgroundCtx.putImageData(image, 0, 0);
+          for (let i = 0; i < 90; i++) {
+            const x = random() * width, y = random() * height;
+            backgroundCtx.strokeStyle = i % 3 ? 'rgba(68,75,70,.035)' : 'rgba(255,255,255,.055)';
+            backgroundCtx.lineWidth = random() * 1.5 + .4;
+            backgroundCtx.beginPath(); backgroundCtx.moveTo(x, y);
+            backgroundCtx.lineTo(x + 25 + random() * 130, y + (random() - .5) * 3);
+            backgroundCtx.stroke();
           }
         }
         outputCtx.drawImage(backgroundCanvas, 0, 0);
+      }
+      function wearPrint() {
+        let seed = 51387;
+        const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+        inkCtx.save(); inkCtx.globalCompositeOperation = 'destination-out';
+        for (let i = 0; i < 5000; i++) {
+          inkCtx.fillStyle = `rgba(0,0,0,${.12 + random() * .3})`;
+          inkCtx.fillRect(185 + random() * 530, 245 + random() * 1080, 1 + random() * 2, 1 + random() * 1.5);
+        }
+        for (let i = 0; i < 30; i++) {
+          inkCtx.fillStyle = 'rgba(0,0,0,.035)';
+          inkCtx.fillRect(185, 245 + random() * 1080, 530, 1);
+        }
+        inkCtx.restore();
       }
       function render() {
         const name = rider.value.trim() || 'YOUR NAME';
@@ -322,9 +401,12 @@
         const compact = Boolean(photoBounds);
         const qrY = top + (compact ? 900 : 868);
         const sloganY = top + (compact ? 1138 : 1103);
+        ctx = receiptCtx;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, receiptCanvas.width, receiptCanvas.height);
         paper(top, bottom);
+        ctx = inkCtx;
+        ctx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
         ctx.fillStyle = '#202020'; ctx.textAlign = 'center';
         if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, compact ? 350 : 340, top + (compact ? 40 : 75), compact ? 200 : 220, compact ? 63 : 69);
         else fitted('FRP', 450, top + (compact ? 95 : 137), 220, compact ? 64 : 74, compact ? 64 : 74);
@@ -341,11 +423,14 @@
         doodle(top, compact);
         dashed(top + (compact ? 460 : 703));
         bonus.forEach((item, i) => printRow(item[0], item[1], top + (compact ? 500 + i * 40 : 763 + i * 52)));
-        if (photoBounds) drawPhoto(photoBounds);
-        drawQr(qrY);
         ctx.fillStyle = '#202020'; ctx.textAlign = 'center'; font(39, 700);
         ctx.fillText('KEEP GO!NG FURTHER', 450, sloganY);
         ctx.textAlign = 'left';
+        wearPrint();
+        ctx = receiptCtx;
+        ctx.drawImage(inkCanvas, 0, 0);
+        if (photoBounds) drawPhoto(photoBounds);
+        drawQr(qrY);
         drawBackground();
         const scale = .96;
         const x = (canvas.width - receiptCanvas.width * scale) / 2;
@@ -359,11 +444,11 @@
         if (!file.type.startsWith('image/') || file.size > 12 * 1024 * 1024) { error.textContent = 'Choose an image under 12 MB.'; photoInput.value = ''; return; }
         const nextUrl = URL.createObjectURL(file);
         const img = new Image();
-        img.onload = () => { if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = nextUrl; photo = img; document.getElementById('photo-name').textContent = file.name; document.getElementById('upload-label').textContent = 'Change photo'; document.getElementById('remove-photo').hidden = false; error.textContent = ''; render(); };
+        img.onload = () => { if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = nextUrl; photo = img; photoPrint = thermalizePhoto(img); document.getElementById('photo-name').textContent = file.name; document.getElementById('upload-label').textContent = 'Change photo'; document.getElementById('remove-photo').hidden = false; error.textContent = ''; render(); };
         img.onerror = () => { URL.revokeObjectURL(nextUrl); error.textContent = 'This image could not be opened.'; photoInput.value = ''; };
         img.src = nextUrl;
       });
-      document.getElementById('remove-photo').addEventListener('click', () => { if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = null; photo = null; photoInput.value = ''; document.getElementById('photo-name').textContent = 'No photo selected'; document.getElementById('upload-label').textContent = 'Choose a photo'; document.getElementById('remove-photo').hidden = true; render(); });
+      document.getElementById('remove-photo').addEventListener('click', () => { if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = null; photo = null; photoPrint = null; photoInput.value = ''; document.getElementById('photo-name').textContent = 'No photo selected'; document.getElementById('upload-label').textContent = 'Choose a photo'; document.getElementById('remove-photo').hidden = true; render(); });
       document.getElementById('shuffle').addEventListener('click', () => { const choices = [...bonusPool].sort(() => Math.random() - 0.5); bonus = choices.slice(0, 2); render(); });
       document.getElementById('download').addEventListener('click', () => {
         if (!rider.value.trim() || !model.value.trim() || !dateParts()) { error.textContent = 'Add a rider name, bike model, and valid start date.'; return; }
