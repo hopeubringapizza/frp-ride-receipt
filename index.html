@@ -43,7 +43,7 @@
     .result::backdrop { background: #142019a8; }
     .result-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .result-head h2 { margin: 0; font-size: 18px; }
-    .result img { display: block; width: min(100%, 260px); height: auto; margin: 14px auto 0; }
+    .result img { display: block; width: min(100%, 360px); height: auto; margin: 14px auto 0; }
     .result .download { margin-top: 14px; }
     .result-note { margin: 10px 0 0; color: #526059; font-size: 12px; line-height: 1.45; }
     .privacy { margin: 11px 0 0; color: #68746c; font-size: 12px; line-height: 1.45; }
@@ -74,7 +74,7 @@
         <label class="upload" for="photo"><span id="upload-label">Choose a photo</span><input id="photo" type="file" accept="image/*"></label>
         <div class="photo-actions"><span id="photo-name">No photo selected</span><button class="text-button" id="remove-photo" type="button" hidden>Remove photo</button></div>
         <div class="extras"><span class="section-label">Bonus details</span><button class="text-button" id="shuffle" type="button">Shuffle</button></div>
-        <button class="download" id="download" type="button">Download receipt PNG</button>
+        <button class="download" id="download" type="button">Download 4:5 PNG</button>
         <p class="privacy">Your photo stays in your browser. Nothing is uploaded.</p>
         <p id="error" class="error" role="alert"></p>
       </section>
@@ -85,9 +85,9 @@
     </main>
   </div>
   <dialog id="result" class="result" aria-labelledby="result-title">
-    <div class="result-head"><h2 id="result-title">Your receipt is ready</h2><button class="text-button" id="close-result" type="button">Close</button></div>
+    <div class="result-head"><h2 id="result-title">Your 4:5 image is ready</h2><button class="text-button" id="close-result" type="button">Close</button></div>
     <img id="result-image" alt="Your generated ride receipt">
-    <a id="save-link" class="download" download="frp-ride-receipt.png">Save PNG</a>
+    <a id="save-link" class="download" download="frp-ride-receipt-4x5.png">Save 4:5 PNG</a>
     <p class="result-note">If the browser blocks downloading, right-click the image and choose “Save image as.”</p>
   </dialog>
   <script src="./qrcode.min.js"></script>
@@ -128,7 +128,6 @@
       ];
       let bonus = bonusPool.slice(0, 2);
       let photo = null;
-      let photoPrint = null;
       let photoUrl = null;
       const logo = new Image();
       logo.onload = () => render();
@@ -278,32 +277,8 @@
         const width = photo.width * scale, height = photo.height * scale;
         return { x: 450 - width / 2, y: top + 570 + (290 - height) / 2, width, height };
       }
-      function thermalizePhoto(image) {
-        const scale = Math.min(500 / image.width, 290 / image.height);
-        const print = document.createElement('canvas');
-        print.width = Math.max(1, Math.round(image.width * scale));
-        print.height = Math.max(1, Math.round(image.height * scale));
-        const printCtx = print.getContext('2d', { willReadFrequently: true });
-        printCtx.fillStyle = '#f2f1ed';
-        printCtx.fillRect(0, 0, print.width, print.height);
-        printCtx.drawImage(image, 0, 0, print.width, print.height);
-        const pixels = printCtx.getImageData(0, 0, print.width, print.height);
-        const matrix = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-        for (let y = 0; y < print.height; y++) for (let x = 0; x < print.width; x++) {
-          const i = (y * print.width + x) * 4;
-          const luminance = pixels.data[i] * .2126 + pixels.data[i + 1] * .7152 + pixels.data[i + 2] * .0722;
-          const darkness = 255 - Math.max(0, Math.min(255, (luminance - 128) * 1.12 + 128));
-          const printed = darkness > (matrix[(y % 4) * 4 + x % 4] + .5) * 16;
-          pixels.data[i] = 38;
-          pixels.data[i + 1] = 39;
-          pixels.data[i + 2] = 36;
-          pixels.data[i + 3] = printed ? 205 : 0;
-        }
-        printCtx.putImageData(pixels, 0, 0);
-        return print;
-      }
       function drawPhoto(bounds) {
-        ctx.drawImage(photoPrint, bounds.x, bounds.y, bounds.width, bounds.height);
+        ctx.drawImage(photo, bounds.x, bounds.y, bounds.width, bounds.height);
       }
       function drawQr(y, centerX = 450) {
         const quiet = 4, moduleSize = 5, count = inviteQr.getModuleCount();
@@ -444,18 +419,18 @@
         if (!file.type.startsWith('image/') || file.size > 12 * 1024 * 1024) { error.textContent = 'Choose an image under 12 MB.'; photoInput.value = ''; return; }
         const nextUrl = URL.createObjectURL(file);
         const img = new Image();
-        img.onload = () => { if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = nextUrl; photo = img; photoPrint = thermalizePhoto(img); document.getElementById('photo-name').textContent = file.name; document.getElementById('upload-label').textContent = 'Change photo'; document.getElementById('remove-photo').hidden = false; error.textContent = ''; render(); };
+        img.onload = () => { if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = nextUrl; photo = img; document.getElementById('photo-name').textContent = file.name; document.getElementById('upload-label').textContent = 'Change photo'; document.getElementById('remove-photo').hidden = false; error.textContent = ''; render(); };
         img.onerror = () => { URL.revokeObjectURL(nextUrl); error.textContent = 'This image could not be opened.'; photoInput.value = ''; };
         img.src = nextUrl;
       });
-      document.getElementById('remove-photo').addEventListener('click', () => { if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = null; photo = null; photoPrint = null; photoInput.value = ''; document.getElementById('photo-name').textContent = 'No photo selected'; document.getElementById('upload-label').textContent = 'Choose a photo'; document.getElementById('remove-photo').hidden = true; render(); });
+      document.getElementById('remove-photo').addEventListener('click', () => { if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = null; photo = null; photoInput.value = ''; document.getElementById('photo-name').textContent = 'No photo selected'; document.getElementById('upload-label').textContent = 'Choose a photo'; document.getElementById('remove-photo').hidden = true; render(); });
       document.getElementById('shuffle').addEventListener('click', () => { const choices = [...bonusPool].sort(() => Math.random() - 0.5); bonus = choices.slice(0, 2); render(); });
       document.getElementById('download').addEventListener('click', () => {
         if (!rider.value.trim() || !model.value.trim() || !dateParts()) { error.textContent = 'Add a rider name, bike model, and valid start date.'; return; }
         try {
           render();
           const png = canvas.toDataURL('image/png');
-          const filename = `frp-ride-receipt-${todayKey}.png`;
+          const filename = `frp-ride-receipt-4x5-${todayKey}.png`;
           resultImage.src = png;
           saveLink.href = png;
           saveLink.download = filename;
