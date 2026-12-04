@@ -273,9 +273,9 @@
       }
       function photoGeometry(top) {
         if (!photo) return null;
-        const scale = Math.min(500 / photo.width, 290 / photo.height);
+        const scale = Math.min(500 / photo.width, 220 / photo.height);
         const width = photo.width * scale, height = photo.height * scale;
-        return { x: 450 - width / 2, y: top + 570 + (290 - height) / 2, width, height };
+        return { x: 450 - width / 2, y: top + 660 + (220 - height) / 2, width, height };
       }
       function drawPhoto(bounds) {
         ctx.drawImage(photo, bounds.x, bounds.y, bounds.width, bounds.height);
@@ -295,9 +295,9 @@
       function doodle(top, compact) {
         ctx.save(); ctx.strokeStyle = '#3852a3'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
         if (compact) {
-          ctx.beginPath(); ctx.ellipse(273, top + 401, 102, 25, -.08, 0, Math.PI * 2); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(392, top + 414); ctx.quadraticCurveTo(420, top + 437, 455, top + 444); ctx.lineTo(441, top + 437); ctx.moveTo(455, top + 444); ctx.lineTo(453, top + 430); ctx.stroke();
-          ctx.fillStyle = '#3852a3'; font(26, 400, '"Segoe Print", cursive'); ctx.fillText('omg!', 475, top + 444);
+          ctx.beginPath(); ctx.ellipse(273, top + 486, 102, 25, -.08, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(392, top + 499); ctx.quadraticCurveTo(420, top + 522, 455, top + 529); ctx.lineTo(441, top + 522); ctx.moveTo(455, top + 529); ctx.lineTo(453, top + 515); ctx.stroke();
+          ctx.fillStyle = '#3852a3'; font(26, 400, '"Segoe Print", cursive'); ctx.fillText('omg!', 475, top + 529);
           ctx.restore();
           return;
         }
@@ -374,8 +374,8 @@
         const bottom = 1395;
         const photoBounds = photoGeometry(top);
         const compact = Boolean(photoBounds);
-        const qrY = top + (compact ? 900 : 868);
-        const sloganY = top + (compact ? 1138 : 1103);
+        const qrY = top + (compact ? 915 : 868);
+        const sloganY = top + (compact ? 1153 : 1103);
         ctx = receiptCtx;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, receiptCanvas.width, receiptCanvas.height);
@@ -383,21 +383,21 @@
         ctx = inkCtx;
         ctx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
         ctx.fillStyle = '#202020'; ctx.textAlign = 'center';
-        if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, compact ? 350 : 340, top + (compact ? 40 : 75), compact ? 200 : 220, compact ? 63 : 69);
-        else fitted('FRP', 450, top + (compact ? 95 : 137), 220, compact ? 64 : 74, compact ? 64 : 74);
-        font(25); ctx.fillText('RIDER RECEIPT', 450, top + (compact ? 122 : 181));
+        if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, 340, top + (compact ? 52 : 75), 220, 69);
+        else fitted('FRP', 450, top + (compact ? 114 : 137), 220, 74, 74);
+        font(25); ctx.fillText('RIDER RECEIPT', 450, top + (compact ? 150 : 181));
         const handle = '@' + name.replace(/\s+/g, '_');
-        fitted(handle, 450, top + (compact ? 178 : 265), 485, compact ? 50 : 56, 36);
-        font(compact ? 26 : 29); ctx.fillText('RIDING SINCE ' + (date ? since.value.slice(0, 4) : '----'), 450, top + (compact ? 213 : 307));
-        ctx.textAlign = 'left'; dashed(top + (compact ? 232 : 340));
-        printRow('MY RIDE', bike, top + (compact ? 275 : 401));
-        printRow('START DATE', date ? date.display : '—', top + (compact ? 315 : 454));
-        printRow('DAYS TOGETHER', date ? date.days.toLocaleString('en-US') : '—', top + (compact ? 355 : 507));
-        dashed(top + (compact ? 370 : 542));
-        printRow('TOTAL YEARS', date ? (date.days / 365.2425).toFixed(1) : '—', top + (compact ? 415 : 601));
+        fitted(handle, 450, top + (compact ? 227 : 265), 485, 56, 36);
+        font(29); ctx.fillText('RIDING SINCE ' + (date ? since.value.slice(0, 4) : '----'), 450, top + (compact ? 267 : 307));
+        ctx.textAlign = 'left'; dashed(top + (compact ? 295 : 340));
+        printRow('MY RIDE', bike, top + (compact ? 340 : 401));
+        printRow('START DATE', date ? date.display : '—', top + (compact ? 385 : 454));
+        printRow('DAYS TOGETHER', date ? date.days.toLocaleString('en-US') : '—', top + (compact ? 430 : 507));
+        dashed(top + (compact ? 450 : 542));
+        printRow('TOTAL YEARS', date ? (date.days / 365.2425).toFixed(1) : '—', top + (compact ? 492 : 601));
         doodle(top, compact);
-        dashed(top + (compact ? 460 : 703));
-        bonus.forEach((item, i) => printRow(item[0], item[1], top + (compact ? 500 + i * 40 : 763 + i * 52)));
+        dashed(top + (compact ? 550 : 703));
+        bonus.forEach((item, i) => printRow(item[0], item[1], top + (compact ? 590 + i * 42 : 763 + i * 52)));
         ctx.fillStyle = '#202020'; ctx.textAlign = 'center'; font(39, 700);
         ctx.fillText('KEEP GO!NG FURTHER', 450, sloganY);
         ctx.textAlign = 'left';
